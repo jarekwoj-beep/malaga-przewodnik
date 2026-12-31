@@ -25,10 +25,12 @@
     .panel { background: var(--card); border-radius: 12px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
     .panel h2 { font-size: 15px; margin: 0 0 8px; }
     .item { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px; margin-bottom: 8px; }
-    .tag { display: inline-block; font-size: 11px; background: #eef2ff; color: #1e3a8a; padding: 2px 7px; border-radius: 999px; font-weight: 600; margin-right: 4px; }
+    .tag { display: inline-block; font-size: 11px; background: #eef2ff; color: #1e3a8a; padding: 2px 7px; border-radius: 999px; font-weight: 600; margin-right: 4px; margin-bottom: 2px; }
+    .tag.mode { background: #dcfce7; color: #166534; }
     .tag.warn { background: #fef3c7; color: #92400e; }
     .title { font-weight: 700; font-size: 14px; margin-top: 4px; }
     .meta { font-size: 12px; color: var(--muted); margin: 3px 0; }
+    .route-box { font-size: 12px; background: #f8fafc; border-left: 3px solid #334155; padding: 6px 8px; border-radius: 6px; margin-top: 6px; }
     .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     a.btn { text-decoration: none; font-size: 12px; font-weight: 600; padding: 6px 9px; border-radius: 8px; background: var(--sec); color: var(--ink); }
     a.btn.dark { background: var(--accent); color: #fff; }
@@ -122,25 +124,57 @@
     ];
 
     const PLACES = [
-      { id:"baza", cat:"Baza", title:"Calle Luchana, 29 (baza)", lat:36.7186, lng:-4.4264, foodQuery:"tapas near Calle Luchana Malaga", carNote:"Auto tylko na bloki wyjazdowe; na co dzień pieszo." },
-      { id:"larios_centro", cat:"Auto / Wypożyczalnia", title:"Larios Rental – Malaga Centro", lat:36.7165, lng:-4.4295, foodQuery:"restaurants near Pje Noblejas Malaga", carNote:"Sprawdź dostępność vana 7-os. i kaucję." },
-      { id:"larios_tren", cat:"Auto / Wypożyczalnia", title:"Larios Rental – Estación Tren", lat:36.7118, lng:-4.4325, foodQuery:"restaurants near Maria Zambrano Malaga", carNote:"Wygodny odbiór przy dworcu." },
-      { id:"autos_lido", cat:"Auto / Wypożyczalnia", title:"Autos Lido", lat:36.7126, lng:-4.4352, foodQuery:"restaurants near Heroe de Sostoa Malaga", carNote:"Potwierdź godziny pracy i warunki graniczne." },
-      { id:"alcazaba", cat:"Malaga", title:"Alcazaba", lat:36.7213, lng:-4.4162, foodQuery:"tapas near Alcazaba Malaga", transitNote:"Spacer z bazy ok. 12–15 min." },
-      { id:"gibralfaro", cat:"Malaga", title:"Zamek Gibralfaro", lat:36.7235, lng:-4.4083, foodQuery:"restaurants near Gibralfaro Malaga", transitNote:"Wejście pieszo lub autobus EMT." },
-      { id:"muelle", cat:"Malaga", title:"Muelle Uno", lat:36.7176, lng:-4.4148, foodQuery:"restaurants near Muelle Uno Malaga", transitNote:"Promenada portowa, dobra dla 15 i 11 lat." },
-      { id:"atarazanas", cat:"Malaga", title:"Mercado de Atarazanas", lat:36.7191, lng:-4.4244, foodQuery:"food near Mercado de Atarazanas Malaga", transitNote:"Rano na przekąski i owoce." },
-      { id:"tintero", cat:"Malaga", title:"El Tintero (wybrzeże)", lat:36.7229, lng:-4.3742, foodQuery:"El Tintero Malaga", transitNote:"Autobus EMT wzdłuż wybrzeża." },
-      { id:"sealife", cat:"Dla synów", title:"SEA LIFE Benalmádena", lat:36.5973, lng:-4.5173, foodQuery:"restaurants near Sea Life Benalmadena", transitNote:"Cercanías C1 + krótki spacer." },
-      { id:"nerja", cat:"Wyjazd", title:"Nerja – Balcón de Europa", lat:36.7438, lng:-3.8761, foodQuery:"restaurants near Balcon de Europa Nerja", transitNote:"Autobus ALSA z dworca w Maladze." },
-      { id:"caminito", cat:"Wyjazd", title:"Caminito del Rey", lat:36.9154, lng:-4.7728, foodQuery:"restaurants near Caminito del Rey", carNote:"Wejście jednokierunkowe – zaplanuj powrót do auta." },
-      { id:"ronda", cat:"Wyjazd", title:"Ronda – Puente Nuevo", lat:36.7406, lng:-5.1669, foodQuery:"tapas near Puente Nuevo Ronda", carNote:"Łatwo połączyć z Setenil de las Bodegas." },
-      { id:"setenil", cat:"Wyjazd", title:"Setenil de las Bodegas", lat:36.8634, lng:-5.1782, foodQuery:"restaurants Setenil de las Bodegas", carNote:"Wygodne autem w pętli z Rondą." },
-      { id:"torcal", cat:"Wyjazd", title:"El Torcal de Antequera", lat:36.9524, lng:-4.5426, foodQuery:"restaurants near El Torcal Antequera", carNote:"Auto mocno ułatwia dojazd przy 6 osobach." },
-      { id:"gibraltar_line", cat:"Wyjazd", title:"La Línea (granica / Gibraltar)", lat:36.1586, lng:-5.3497, foodQuery:"restaurants La Linea de la Concepcion", carNote:"Zostaw auto po stronie hiszpańskiej, przejdź pieszo; sprawdź regulamin najmu i dokumenty dzieci." }
+      { id:"baza", cat:"Baza", title:"Calle Luchana, 29 (baza)", lat:36.7186, lng:-4.4264, foodQuery:"tapas near Calle Luchana Malaga",
+        transit:{ from:"Punkt startowy", via:"Pieszo", note:"Baza noclegowa w centrum." },
+        car:{ from:"Calle Luchana, 29", via:"Auto (blok wyjazdowy)", note:"Na co dzień nie trzymaj auta pod drzwiami do miasta." } },
+      { id:"larios_centro", cat:"Auto / Wypożyczalnia", title:"Larios Rental – Malaga Centro", lat:36.7165, lng:-4.4295, foodQuery:"restaurants near Pje Noblejas Malaga",
+        transit:{ from:"Calle Luchana, 29", via:"Pieszo", note:"Dojście z centrum na odbiór/zwrot." },
+        car:{ from:"Calle Luchana, 29", via:"Auto / odbiór", note:"Sprawdź vana 7-os., kaucję i warunki graniczne." } },
+      { id:"larios_tren", cat:"Auto / Wypożyczalnia", title:"Larios Rental – Estación Tren", lat:36.7118, lng:-4.4325, foodQuery:"restaurants near Maria Zambrano Malaga",
+        transit:{ from:"Centro / C1", via:"Pieszo / C1", note:"Okolice dworca María Zambrano." },
+        car:{ from:"María Zambrano", via:"Auto / odbiór", note:"Wygodny punkt przy węźle kolejowym." } },
+      { id:"autos_lido", cat:"Auto / Wypożyczalnia", title:"Autos Lido", lat:36.7126, lng:-4.4352, foodQuery:"restaurants near Heroe de Sostoa Malaga",
+        transit:{ from:"María Zambrano", via:"Pieszo / EMT", note:"Kilka minut od dworca." },
+        car:{ from:"Héroe de Sostoa", via:"Auto / odbiór", note:"Potwierdź godziny pracy i ewentualny wyjazd." } },
+      { id:"alcazaba", cat:"Malaga", title:"Alcazaba", lat:36.7213, lng:-4.4162, foodQuery:"tapas near Alcazaba Malaga",
+        transit:{ from:"Calle Luchana, 29", via:"Pieszo", note:"Ok. 12–15 min spacerem przez centrum." },
+        car:{ from:"Centrum Malagi", via:"Parking miejski + pieszo", note:"Lepiej bez auta w ścisłym centrum." } },
+      { id:"gibralfaro", cat:"Malaga", title:"Zamek Gibralfaro", lat:36.7235, lng:-4.4083, foodQuery:"restaurants near Gibralfaro Malaga",
+        transit:{ from:"Alcazaba / Paseo del Parque", via:"Pieszo lub EMT", note:"Podejście pod górę lub autobus miejski." },
+        car:{ from:"Gibralfaro", via:"Parking przy zamku", note:"Sprawdź obłożenie miejsc na górze." } },
+      { id:"muelle", cat:"Malaga", title:"Muelle Uno", lat:36.7176, lng:-4.4148, foodQuery:"restaurants near Muelle Uno Malaga",
+        transit:{ from:"Calle Luchana, 29", via:"Pieszo", note:"Promenada portowa, wygodna dla 15 i 11 lat." },
+        car:{ from:"Muelle Uno", via:"Parking podziemny", note:"Łatwy wjazd, ale w centrum zwykle zbędny." } },
+      { id:"atarazanas", cat:"Malaga", title:"Mercado de Atarazanas", lat:36.7191, lng:-4.4244, foodQuery:"food near Mercado de Atarazanas Malaga",
+        transit:{ from:"Calle Luchana, 29", via:"Pieszo", note:"Kilka minut spacerem, dobre na rano." },
+        car:{ from:"Centrum", via:"Pieszo", note:"Zostaw auto w bazie/parkingu." } },
+      { id:"tintero", cat:"Malaga", title:"El Tintero (wybrzeże)", lat:36.7229, lng:-4.3742, foodQuery:"El Tintero Malaga",
+        transit:{ from:"Centrum / Alameda", via:"Autobus EMT (wschód)", note:"Sprawdź aktualny numer linii i ostatni powrót." },
+        car:{ from:"Malaga (A-7)", via:"Auto + parking wybrzeże", note:"Wygodnie przy 6 osobach poza szczytem." } },
+      { id:"sealife", cat:"Dla synów", title:"SEA LIFE Benalmádena", lat:36.5973, lng:-4.5173, foodQuery:"restaurants near Sea Life Benalmadena",
+        transit:{ from:"Málaga Centro / María Zambrano", via:"Cercanías C1 + pieszo", note:"Wysiadka w stronę Benalmádeny, sprawdź rozkład C1." },
+        car:{ from:"Malaga (MA-20 / A-7)", via:"Auto + parking marina", note:"Dojazd wzdłuż wybrzeża." } },
+      { id:"nerja", cat:"Wyjazd", title:"Nerja – Balcón de Europa", lat:36.7438, lng:-3.8761, foodQuery:"restaurants near Balcon de Europa Nerja",
+        transit:{ from:"Estación de Autobuses Málaga", via:"Autobus ALSA", note:"Kup bilety dla 6 osób z wyprzedzeniem i pilnuj powrotu." },
+        car:{ from:"Malaga (A-7)", via:"Auto", note:"Elastyczny powrót, płatne strefy w centrum." } },
+      { id:"caminito", cat:"Wyjazd", title:"Caminito del Rey", lat:36.9154, lng:-4.7728, foodQuery:"restaurants near Caminito del Rey",
+        transit:{ from:"María Zambrano", via:"Pociąg / transfer + shuttle", note:"Trasa jednokierunkowa – sprawdź logistykę powrotu." },
+        car:{ from:"Malaga (A-357)", via:"Auto + shuttle", note:"Najwygodniej spiąć oba końce trasy." } },
+      { id:"ronda", cat:"Wyjazd", title:"Ronda – Puente Nuevo", lat:36.7406, lng:-5.1669, foodQuery:"tapas near Puente Nuevo Ronda",
+        transit:{ from:"Malaga (dworzec)", via:"Pociąg / autobus (często przesiadka)", note:"Przy 6 osobach sprawdź czasy przesiadek." },
+        car:{ from:"Malaga (A-357 / A-367)", via:"Auto", note:"Łatwo połączyć z Setenil de las Bodegas." } },
+      { id:"setenil", cat:"Wyjazd", title:"Setenil de las Bodegas", lat:36.8634, lng:-5.1782, foodQuery:"restaurants Setenil de las Bodegas",
+        transit:{ from:"Ronda / okolice", via:"Autobus regionalny (rzadko)", note:"W komunikacji bywa trudne na 1 dzień." },
+        car:{ from:"Ronda / A-374", via:"Auto", note:"Dobre w pętli z Rondą." } },
+      { id:"torcal", cat:"Wyjazd", title:"El Torcal de Antequera", lat:36.9524, lng:-4.5426, foodQuery:"restaurants near El Torcal Antequera",
+        transit:{ from:"Antequera", via:"Taxi / transfer (brak zwykłego EMT)", note:"Trudne samym transportem publicznym." },
+        car:{ from:"Malaga / Antequera", via:"Auto", note:"Zdecydowanie najprostszy dojazd." } },
+      { id:"gibraltar_line", cat:"Wyjazd", title:"La Línea (granica / Gibraltar)", lat:36.1586, lng:-5.3497, foodQuery:"restaurants La Linea de la Concepcion",
+        transit:{ from:"Estación de Autobuses Málaga", via:"Autobus (np. ALSA / linia do La Línea)", note:"Przejście pieszo przez granicę; sprawdź dokumenty dzieci." },
+        car:{ from:"Malaga (AP-7 / A-7)", via:"Auto do La Línea + pieszo", note:"Zostaw auto po stronie hiszpańskiej; sprawdź regulamin najmu." } }
     ];
 
-    const KEY = "malaga_planer_v2";
+    const KEY = "malaga_planer_v3";
     let state = JSON.parse(localStorage.getItem(KEY) || "null") || {
       globalMode: "transit",
       dayIndex: 0,
@@ -268,12 +302,15 @@
 
     function exportDay() {
       const d = state.dayIndex;
-      const mode = effectiveMode(d) === "driving" ? "Samochód" : "Komunikacja";
+      const mode = effectiveMode(d);
+      const modeLabel = mode === "driving" ? "Samochód" : "Komunikacja";
       const lines = (state.days[d] || []).map((e, i) => {
         const p = PLACES.find(x => x.id === e.placeId);
-        return `${i+1}. ${p ? p.title : e.placeId} [${e.type}]${e.note ? " – " + e.note : ""}`;
+        const info = p ? (mode === "driving" ? p.car : p.transit) : null;
+        const routeTxt = info ? ` | Start: ${info.from} (${info.via})` : "";
+        return `${i+1}. ${p ? p.title : e.placeId} [${e.type}]${routeTxt}${e.note ? " – " + e.note : ""}`;
       });
-      document.getElementById("exportBox").value = `${DAYS[d]} (${mode})\n` + (lines.join("\n") || "Brak punktów");
+      document.getElementById("exportBox").value = `${DAYS[d]} (${modeLabel})\n` + (lines.join("\n") || "Brak punktów");
     }
 
     function renderAll() {
@@ -285,7 +322,7 @@
       const mode = effectiveMode(state.dayIndex);
       document.getElementById("transportBanner").innerHTML = mode === "driving"
         ? `<strong>Tryb: Samochód</strong> (punkt odniesienia: ${origin.label}). Trasy w Maps ustawione na jazdę; przy Gibraltarze parkuj po stronie hiszpańskiej (La Línea).`
-        : `<strong>Tryb: Komunikacja</strong> (punkt odniesienia: ${origin.label}). Trasy w Maps ustawione na transport publiczny; przy 6 osobach sprawdzaj ostatnie kursy.`;
+        : `<strong>Tryb: Komunikacja</strong> (punkt odniesienia: ${origin.label}). Poniżej stałe podpowiedzi „Skąd start / Środek” (bez godzin na żywo) + trasy w Maps.`;
 
       markersLayer.clearLayers();
       if (radiusCircle) map.removeLayer(radiusCircle);
@@ -301,20 +338,22 @@
           : a.dist - b.dist);
 
       filtered.forEach(p => {
+        const info = mode === "driving" ? p.car : p.transit;
         L.marker([p.lat, p.lng])
           .addTo(markersLayer)
-          .bindPopup(`<strong>${p.title}</strong><br>${p.cat} (${p.dist.toFixed(1)} km)<br><a target="_blank" href="${routeUrl(p, mode)}">Trasa (${mode})</a>`);
+          .bindPopup(`<strong>${p.title}</strong><br>${info.via} — ${info.from}<br><a target="_blank" href="${routeUrl(p, mode)}">Trasa (${mode})</a>`);
       });
 
       document.getElementById("catalog").innerHTML = filtered.map(p => {
-        const hint = mode === "driving" ? p.carNote : p.transitNote;
+        const info = mode === "driving" ? p.car : p.transit;
         return `
           <div class="item">
             <span class="tag">${p.cat}</span>
             <span class="tag">${p.dist.toFixed(1)} km</span>
+            <span class="tag mode">${info.via}</span>
             ${mode === "driving" && p.id === "gibraltar_line" ? `<span class="tag warn">Granica / najem</span>` : ""}
             <div class="title">${p.title}</div>
-            ${hint ? `<div class="meta">${hint}</div>` : ""}
+            <div class="route-box"><strong>Skąd start:</strong> ${info.from}<br><strong>Uwaga:</strong> ${info.note}</div>
             <div class="btns">
               <button onclick="openModal('${p.id}')">Zaplanuj</button>
               <a class="btn dark" href="${routeUrl(p, mode)}" target="_blank" rel="noopener">Trasa</a>
@@ -327,11 +366,14 @@
       const items = state.days[state.dayIndex] || [];
       document.getElementById("dayTitle").textContent = `Plan: ${DAYS[state.dayIndex]} (${mode === "driving" ? "Samochód" : "Komunikacja"})`;
       document.getElementById("dayPlan").innerHTML = items.length ? items.map((e, idx) => {
-        const p = PLACES.find(x => x.id === e.placeId) || { title: e.placeId, lat: BASE.lat, lng: BASE.lng, foodQuery: "Malaga" };
+        const p = PLACES.find(x => x.id === e.placeId) || { title: e.placeId, lat: BASE.lat, lng: BASE.lng, foodQuery: "Malaga", transit:{from:"-",via:"-"}, car:{from:"-",via:"-"} };
+        const info = mode === "driving" ? p.car : p.transit;
         return `
           <div class="item">
             <span class="tag">${e.type}</span>
+            <span class="tag mode">${info.via}</span>
             <div class="title">${idx + 1}. ${p.title}</div>
+            <div class="meta">Start: ${info.from}</div>
             ${e.note ? `<div class="meta">Notatka: ${e.note}</div>` : ""}
             <div class="btns">
               <a class="btn dark" href="${routeUrl(p, mode)}" target="_blank" rel="noopener">Trasa</a>
