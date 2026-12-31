@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Malaga – aktywny planer (6 osób)</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root { --bg:#f4f5f7; --card:#fff; --ink:#16181d; --muted:#4b5563; --accent:#111827; --sec:#e5e7eb; --warn:#b45309; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, Arial, sans-serif; margin: 0; padding: 12px; background: var(--bg); color: var(--ink); }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; background: var(--card); padding: 10px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+    .seg { display: inline-flex; border: 1px solid #d1d5db; border-radius: 8px; overflow: hidden; }
+    .seg button { border: 0; border-radius: 0; background: #fff; color: var(--ink); padding: 7px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .seg button.active { background: var(--accent); color: #fff; }
+    select, button, input { font-family: inherit; font-size: 13px; border-radius: 8px; border: 1px solid #d1d5db; padding: 7px 10px; }
+    button { background: var(--accent); color: #fff; border: 0; font-weight: 600; cursor: pointer; }
+    button.sec { background: var(--sec); color: var(--ink); }
+    button.danger { background: #fee2e2; color: #991b1b; }
+    #map { height: 340px; width: 100%; border-radius: 12px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 12px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border-radius: 12px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .panel h2 { font-size: 15px; margin: 0 0 8px; }
+    .item { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+    .tag { display: inline-block; font-size: 11px; background: #eef2ff; color: #1e3a8a; padding: 2px 7px; border-radius: 999px; font-weight: 600; margin-right: 4px; }
+    .tag.warn { background: #fef3c7; color: #92400e; }
+    .title { font-weight: 700; font-size: 14px; margin-top: 4px; }
+    .meta { font-size: 12px; color: var(--muted); margin: 3px 0; }
+    .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    a.btn { text-decoration: none; font-size: 12px; font-weight: 600; padding: 6px 9px; border-radius: 8px; background: var(--sec); color: var(--ink); }
+    a.btn.dark { background: var(--accent); color: #fff; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 999; }
+    .modal { background: #fff; border-radius: 12px; padding: 16px; max-width: 420px; width: 100%; }
+    .modal h3 { margin: 0 0 8px; font-size: 16px; }
+    .modal label { display: block; font-size: 12px; font-weight: 600; margin: 8px 0 4px; }
+    .modal select, .modal input { width: 100%; }
+    .note-box { background: #fffbeb; border-left: 4px solid var(--warn); padding: 8px 10px; border-radius: 8px; font-size: 12px; margin-bottom: 10px; }
+    textarea.export-area { width: 100%; min-height: 110px; margin-top: 8px; font-size: 12px; border-radius: 8px; border: 1px solid #d1d5db; padding: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Malaga – aktywny planer (6 osób)</h1>
+  <div class="sub">Baza: Calle Luchana, 29 | 15 i 11 lat | Offline: plan, notatki i zapisane pinezki | Online: kafelki mapy i Google Maps</div>
+
+  <div class="bar">
+    <span><strong>Transport:</strong></span>
+    <div class="seg">
+      <button id="modeTransit" onclick="setGlobalMode('transit')">Komunikacja</button>
+      <button id="modeDriving" onclick="setGlobalMode('driving')">Samochód</button>
+    </div>
+
+    <label for="daySelect"><strong>Dzień:</strong></label>
+    <select id="daySelect"></select>
+
+    <label for="dayModeSelect"><strong>Tryb dnia:</strong></label>
+    <select id="dayModeSelect">
+      <option value="inherit">Jak globalny</option>
+      <option value="transit">Komunikacja</option>
+      <option value="driving">Samochód</option>
+    </select>
+
+    <button class="sec" onclick="useGPS()">Moja pozycja (GPS)</button>
+    <button class="sec" onclick="resetOrigin()">Baza (Luchana)</button>
+
+    <label for="radiusRange"><strong>Promień:</strong></label>
+    <input id="radiusRange" type="range" min="1" max="120" value="120" oninput="onRadiusChange()" />
+    <span id="radiusLabel" class="meta">Wszystkie</span>
+
+    <span id="netStatus" class="meta"></span>
+  </div>
+
+  <div id="transportBanner" class="note-box"></div>
+  <div id="map"></div>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Pinezki w katalogu (wybierz i zaplanuj)</h2>
+      <div id="catalog"></div>
+    </section>
+
+    <section class="panel">
+      <h2 id="dayTitle">Plan dnia</h2>
+      <div id="dayPlan"></div>
+      <div class="btns" style="margin-top:10px;">
+        <button class="sec" onclick="exportDay()">Kopiuj plan dnia</button>
+        <button class="sec" onclick="resetPlan()">Wyczyść dni</button>
+      </div>
+      <textarea id="exportBox" class="export-area" placeholder="Tu pojawi się tekst planu do skopiowania na czat..."></textarea>
+    </section>
+  </div>
+
+  <div class="modal-bg" id="planModal">
+    <div class="modal">
+      <h3>Zaplanuj miejsce</h3>
+      <div id="modalPlace" class="meta"></div>
+      <label for="modalDay">Dzień</label>
+      <select id="modalDay"></select>
+      <label for="modalType">Typ</label>
+      <select id="modalType">
+        <option value="Na miejscu">Na miejscu</option>
+        <option value="Wyjazd">Wyjazd</option>
+        <option value="Auto">Auto</option>
+      </select>
+      <label for="modalNote">Notatka (np. bilety, peron, parking)</label>
+      <input id="modalNote" placeholder="Opcjonalnie..." />
+      <div class="btns" style="margin-top:12px;">
+        <button onclick="confirmPlan()">Zapisz w dniu</button>
+        <button class="sec" onclick="closeModal()">Anuluj</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const BASE = { lat: 36.7186, lng: -4.4264 };
+    const DAYS = [
+      "Dzień 1 (25.02)", "Dzień 2 (26.02)", "Dzień 3 (27.02)",
+      "Dzień 4 (28.02)", "Dzień 5 (01.03)", "Dzień 6 (02.03)", "Dzień 7 (03.03)"
+    ];
+
+    const PLACES = [
+      { id:"baza", cat:"Baza", title:"Calle Luchana, 29 (baza)", lat:36.7186, lng:-4.4264, foodQuery:"tapas near Calle Luchana Malaga", carNote:"Auto tylko na bloki wyjazdowe; na co dzień pieszo." },
+      { id:"larios_centro", cat:"Auto / Wypożyczalnia", title:"Larios Rental – Malaga Centro", lat:36.7165, lng:-4.4295, foodQuery:"restaurants near Pje Noblejas Malaga", carNote:"Sprawdź dostępność vana 7-os. i kaucję." },
+      { id:"larios_tren", cat:"Auto / Wypożyczalnia", title:"Larios Rental – Estación Tren", lat:36.7118, lng:-4.4325, foodQuery:"restaurants near Maria Zambrano Malaga", carNote:"Wygodny odbiór przy dworcu." },
+      { id:"autos_lido", cat:"Auto / Wypożyczalnia", title:"Autos Lido", lat:36.7126, lng:-4.4352, foodQuery:"restaurants near Heroe de Sostoa Malaga", carNote:"Potwierdź godziny pracy i warunki graniczne." },
+      { id:"alcazaba", cat:"Malaga", title:"Alcazaba", lat:36.7213, lng:-4.4162, foodQuery:"tapas near Alcazaba Malaga", transitNote:"Spacer z bazy ok. 12–15 min." },
+      { id:"gibralfaro", cat:"Malaga", title:"Zamek Gibralfaro", lat:36.7235, lng:-4.4083, foodQuery:"restaurants near Gibralfaro Malaga", transitNote:"Wejście pieszo lub autobus EMT." },
+      { id:"muelle", cat:"Malaga", title:"Muelle Uno", lat:36.7176, lng:-4.4148, foodQuery:"restaurants near Muelle Uno Malaga", transitNote:"Promenada portowa, dobra dla 15 i 11 lat." },
+      { id:"atarazanas", cat:"Malaga", title:"Mercado de Atarazanas", lat:36.7191, lng:-4.4244, foodQuery:"food near Mercado de Atarazanas Malaga", transitNote:"Rano na przekąski i owoce." },
+      { id:"tintero", cat:"Malaga", title:"El Tintero (wybrzeże)", lat:36.7229, lng:-4.3742, foodQuery:"El Tintero Malaga", transitNote:"Autobus EMT wzdłuż wybrzeża." },
+      { id:"sealife", cat:"Dla synów", title:"SEA LIFE Benalmádena", lat:36.5973, lng:-4.5173, foodQuery:"restaurants near Sea Life Benalmadena", transitNote:"Cercanías C1 + krótki spacer." },
+      { id:"nerja", cat:"Wyjazd", title:"Nerja – Balcón de Europa", lat:36.7438, lng:-3.8761, foodQuery:"restaurants near Balcon de Europa Nerja", transitNote:"Autobus ALSA z dworca w Maladze." },
+      { id:"caminito", cat:"Wyjazd", title:"Caminito del Rey", lat:36.9154, lng:-4.7728, foodQuery:"restaurants near Caminito del Rey", carNote:"Wejście jednokierunkowe – zaplanuj powrót do auta." },
+      { id:"ronda", cat:"Wyjazd", title:"Ronda – Puente Nuevo", lat:36.7406, lng:-5.1669, foodQuery:"tapas near Puente Nuevo Ronda", carNote:"Łatwo połączyć z Setenil de las Bodegas." },
+      { id:"setenil", cat:"Wyjazd", title:"Setenil de las Bodegas", lat:36.8634, lng:-5.1782, foodQuery:"restaurants Setenil de las Bodegas", carNote:"Wygodne autem w pętli z Rondą." },
+      { id:"torcal", cat:"Wyjazd", title:"El Torcal de Antequera", lat:36.9524, lng:-4.5426, foodQuery:"restaurants near El Torcal Antequera", carNote:"Auto mocno ułatwia dojazd przy 6 osobach." },
+      { id:"gibraltar_line", cat:"Wyjazd", title:"La Línea (granica / Gibraltar)", lat:36.1586, lng:-5.3497, foodQuery:"restaurants La Linea de la Concepcion", carNote:"Zostaw auto po stronie hiszpańskiej, przejdź pieszo; sprawdź regulamin najmu i dokumenty dzieci." }
+    ];
+
+    const KEY = "malaga_planer_v2";
+    let state = JSON.parse(localStorage.getItem(KEY) || "null") || {
+      globalMode: "transit",
+      dayIndex: 0,
+      dayModes: DAYS.map(() => "inherit"),
+      days: DAYS.map(() => [])
+    };
+
+    let origin = { ...BASE, label: "Baza (Calle Luchana, 29)" };
+    let radiusKm = 120;
+    let modalPlaceId = null;
+
+    const map = L.map("map").setView([BASE.lat, BASE.lng], 9);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(map);
+    const markersLayer = L.layerGroup().addTo(map);
+    let radiusCircle = null;
+
+    function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+    function effectiveMode(d = state.dayIndex) {
+      const dm = state.dayModes[d];
+      return dm && dm !== "inherit" ? dm : state.globalMode;
+    }
+
+    function setGlobalMode(mode) {
+      state.globalMode = mode;
+      save();
+      renderAll();
+    }
+
+    function distanceKm(a, b) {
+      const R = 6371;
+      const dLat = (b.lat - a.lat) * Math.PI / 180;
+      const dLng = (b.lng - a.lng) * Math.PI / 180;
+      const s = Math.sin(dLat/2)**2 + Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;
+      return 2 * R * Math.atan2(Math.sqrt(s), Math.sqrt(1-s));
+    }
+
+    function routeUrl(place, mode) {
+      return `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lng}&destination=${place.lat},${place.lng}&travelmode=${mode}`;
+    }
+
+    function foodUrl(place) {
+      return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(place.foodQuery);
+    }
+
+    function updateNet() {
+      document.getElementById("netStatus").textContent = navigator.onLine ? "ONLINE" : "OFFLINE";
+    }
+    window.addEventListener("online", updateNet);
+    window.addEventListener("offline", updateNet);
+    updateNet();
+
+    function useGPS() {
+      if (!navigator.geolocation) return alert("Brak obsługi GPS w przeglądarce.");
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          origin = { lat: pos.coords.latitude, lng: pos.coords.longitude, label: "Moja pozycja (GPS)" };
+          map.setView([origin.lat, origin.lng], 12);
+          renderAll();
+        },
+        () => alert("Nie udało się pobrać GPS — zostaje baza Calle Luchana, 29.")
+      );
+    }
+
+    function resetOrigin() {
+      origin = { ...BASE, label: "Baza (Calle Luchana, 29)" };
+      map.setView([BASE.lat, BASE.lng], 10);
+      renderAll();
+    }
+
+    function onRadiusChange() {
+      radiusKm = Number(document.getElementById("radiusRange").value);
+      document.getElementById("radiusLabel").textContent = radiusKm >= 120 ? "Wszystkie" : `${radiusKm} km`;
+      renderAll();
+    }
+
+    const daySelect = document.getElementById("daySelect");
+    const dayModeSelect = document.getElementById("dayModeSelect");
+    const modalDay = document.getElementById("modalDay");
+    DAYS.forEach((d, i) => {
+      daySelect.add(new Option(d, i));
+      modalDay.add(new Option(d, i));
+    });
+    daySelect.onchange = () => { state.dayIndex = Number(daySelect.value); save(); renderAll(); };
+    dayModeSelect.onchange = () => { state.dayModes[state.dayIndex] = dayModeSelect.value; save(); renderAll(); };
+
+    function openModal(id) {
+      modalPlaceId = id;
+      const p = PLACES.find(x => x.id === id);
+      document.getElementById("modalPlace").textContent = p.title;
+      modalDay.value = state.dayIndex;
+      modalType.value = effectiveMode() === "driving" && p.cat === "Wyjazd" ? "Auto" : (p.cat === "Wyjazd" ? "Wyjazd" : "Na miejscu");
+      document.getElementById("modalNote").value = "";
+      document.getElementById("planModal").style.display = "flex";
+    }
+    function closeModal() { document.getElementById("planModal").style.display = "none"; modalPlaceId = null; }
+
+    function confirmPlan() {
+      if (!modalPlaceId) return;
+      const d = Number(modalDay.value);
+      const type = document.getElementById("modalType").value;
+      const note = document.getElementById("modalNote").value.trim();
+      state.days[d].push({ placeId: modalPlaceId, type, note });
+      state.dayIndex = d;
+      save();
+      closeModal();
+      renderAll();
+    }
+
+    function removePlanned(d, idx) {
+      state.days[d].splice(idx, 1);
+      save();
+      renderAll();
+    }
+
+    function resetPlan() {
+      if (!confirm("Wyczyścić zaplanowane dni?")) return;
+      state.days = DAYS.map(() => []);
+      save();
+      renderAll();
+    }
+
+    function exportDay() {
+      const d = state.dayIndex;
+      const mode = effectiveMode(d) === "driving" ? "Samochód" : "Komunikacja";
+      const lines = (state.days[d] || []).map((e, i) => {
+        const p = PLACES.find(x => x.id === e.placeId);
+        return `${i+1}. ${p ? p.title : e.placeId} [${e.type}]${e.note ? " – " + e.note : ""}`;
+      });
+      document.getElementById("exportBox").value = `${DAYS[d]} (${mode})\n` + (lines.join("\n") || "Brak punktów");
+    }
+
+    function renderAll() {
+      daySelect.value = state.dayIndex;
+      dayModeSelect.value = state.dayModes[state.dayIndex] || "inherit";
+      document.getElementById("modeTransit").classList.toggle("active", state.globalMode === "transit");
+      document.getElementById("modeDriving").classList.toggle("active", state.globalMode === "driving");
+
+      const mode = effectiveMode(state.dayIndex);
+      document.getElementById("transportBanner").innerHTML = mode === "driving"
+        ? `<strong>Tryb: Samochód</strong> (punkt odniesienia: ${origin.label}). Trasy w Maps ustawione na jazdę; przy Gibraltarze parkuj po stronie hiszpańskiej (La Línea).`
+        : `<strong>Tryb: Komunikacja</strong> (punkt odniesienia: ${origin.label}). Trasy w Maps ustawione na transport publiczny; przy 6 osobach sprawdzaj ostatnie kursy.`;
+
+      markersLayer.clearLayers();
+      if (radiusCircle) map.removeLayer(radiusCircle);
+      if (radiusKm < 120) {
+        radiusCircle = L.circle([origin.lat, origin.lng], { radius: radiusKm * 1000, color: "#111827", fillOpacity: 0.06 }).addTo(map);
+      }
+
+      const filtered = PLACES
+        .map(p => ({ ...p, dist: distanceKm(origin, p) }))
+        .filter(p => radiusKm >= 120 || p.dist <= radiusKm)
+        .sort((a, b) => mode === "driving"
+          ? (b.cat.includes("Wyjazd") || b.cat.includes("Auto")) - (a.cat.includes("Wyjazd") || a.cat.includes("Auto")) || a.dist - b.dist
+          : a.dist - b.dist);
+
+      filtered.forEach(p => {
+        L.marker([p.lat, p.lng])
+          .addTo(markersLayer)
+          .bindPopup(`<strong>${p.title}</strong><br>${p.cat} (${p.dist.toFixed(1)} km)<br><a target="_blank" href="${routeUrl(p, mode)}">Trasa (${mode})</a>`);
+      });
+
+      document.getElementById("catalog").innerHTML = filtered.map(p => {
+        const hint = mode === "driving" ? p.carNote : p.transitNote;
+        return `
+          <div class="item">
+            <span class="tag">${p.cat}</span>
+            <span class="tag">${p.dist.toFixed(1)} km</span>
+            ${mode === "driving" && p.id === "gibraltar_line" ? `<span class="tag warn">Granica / najem</span>` : ""}
+            <div class="title">${p.title}</div>
+            ${hint ? `<div class="meta">${hint}</div>` : ""}
+            <div class="btns">
+              <button onclick="openModal('${p.id}')">Zaplanuj</button>
+              <a class="btn dark" href="${routeUrl(p, mode)}" target="_blank" rel="noopener">Trasa</a>
+              <a class="btn" href="${foodUrl(p)}" target="_blank" rel="noopener">Gdzie zjeść</a>
+            </div>
+          </div>
+        `;
+      }).join("") || `<div class="meta">Brak pinezek w wybranym promieniu.</div>`;
+
+      const items = state.days[state.dayIndex] || [];
+      document.getElementById("dayTitle").textContent = `Plan: ${DAYS[state.dayIndex]} (${mode === "driving" ? "Samochód" : "Komunikacja"})`;
+      document.getElementById("dayPlan").innerHTML = items.length ? items.map((e, idx) => {
+        const p = PLACES.find(x => x.id === e.placeId) || { title: e.placeId, lat: BASE.lat, lng: BASE.lng, foodQuery: "Malaga" };
+        return `
+          <div class="item">
+            <span class="tag">${e.type}</span>
+            <div class="title">${idx + 1}. ${p.title}</div>
+            ${e.note ? `<div class="meta">Notatka: ${e.note}</div>` : ""}
+            <div class="btns">
+              <a class="btn dark" href="${routeUrl(p, mode)}" target="_blank" rel="noopener">Trasa</a>
+              <a class="btn" href="${foodUrl(p)}" target="_blank" rel="noopener">Gdzie zjeść</a>
+              <button class="danger" onclick="removePlanned(${state.dayIndex}, ${idx})">Usuń z dnia</button>
+            </div>
+          </div>
+        `;
+      }).join("") : `<div class="meta">Brak punktów na ten dzień. Kliknij „Zaplanuj” przy pinezce.</div>`;
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
